@@ -1,11 +1,24 @@
-# Our recommended rules for your apps.
-include: ./analysis_options.0.4.0.yaml
+# Recommended rules for Flutter and Dart apps.
+include: ./analysis_options.1.0.0.yaml
 
-linter:
-  rules:
-    public_member_api_docs: false
-    # Removed const like Flutter https://github.com/dart-lang/core/issues/833
-    prefer_const_constructors: false
-    prefer_const_constructors_in_immutables: false
-    prefer_const_declarations: false
-    prefer_const_literals_to_create_immutables: false
+plugins:
+  lintervention:
+    version: ^1.0.0
+    diagnostics:
+      always_remove_listener: true
+      avoid_conditional_hooks: true
+      avoid_direct_collection_equality: true
+      avoid_disposing_late_fields: true
+      avoid_frame_deferral: true
+      avoid_future_and_stream_builders: true
+      avoid_inherited_widget_in_initstate: true
+      avoid_mounted_in_setstate: true
+      avoid_non_null_assertion: true
+      avoid_shrink_wrap_in_lists: true
+      avoid_unremovable_callbacks_in_listeners: true
+      dispose_fields: true
+      no_cast_from_untyped: true
+      no_comments: true
+      no_default_on_closed_type: true
+      no_dynamic: true
+      use_dedicated_media_query_methods: true
