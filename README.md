@@ -1,80 +1,118 @@
 # lintervention
 
-[![melos][melos_badge]][melos_link]
 [![lints by lintervention][badge]][repo_link]
 
-Effective lint rules used internally by [whynotmake.it][website]. Based on [very_good_analysis](https://pub.dev/very_good_analysis), with some customizations, that make more sense for our workflows.
+Deterministic Dart & Flutter lint rules and an `analysis_server_plugin` built for the **agentic era** by [whynotmake.it][website].
 
-## Installation 💻
+## Why?
 
-**❗ In order to start using Lintervention you must have the [Dart SDK][dart_install_link] installed on your machine.**
+When AI coding agents write most of your code, linters have a new job:
 
-Install via `dart pub add`:
+1. **Lints beat `AGENTS.md` prose.** Written instructions burn context, drift, and get ignored. Analyzer rules run on every edit with zero variance.
+2. **Error messages are just-in-time prompts.** Every custom rule in `lintervention` explains *why* the pattern is banned and *what to use instead*, right at the moment the agent makes the mistake.
+3. **Stop workaround propagation.** One shortcut or justifying comment left in the repo becomes an in-context example for every future agent run. `lintervention` blocks comments, type-safety escape hatches, lifecycle hacks, and resource leaks at the gate.
+4. **Zero stylistic noise.** Formatting belongs to `dart format`. Rules that only policed human typing habits (quotes, line length, import sorting, etc.) are dropped so agents spend cycles on correctness, not nitpicks.
+5. **Self-contained.** No upstream lint-package dependency — all Dart SDK rules are curated and vendored directly so upgrades never surprise you.
+
+---
+
+## Quick Start
+
+Requires **Dart `^3.14.0`**.
 
 ```sh
 dart pub add dev:lintervention
-```
-or
-```sh
+# or
 flutter pub add dev:lintervention
 ```
 
-Then, add an include in `analysis_options.yaml`:
-```yaml
-# If you are working on your own app
-include: package:lintervention/app.yaml
+Include a preset in `analysis_options.yaml`:
 
-# Or, if you are working on a public package that you intend to publish
+```yaml
+# For apps (bans all comments + agentic guardrails)
+include: package:lintervention/app.yaml
+```
+
+```yaml
+# For published packages (allows & requires dartdoc on exported public APIs only)
 include: package:lintervention/package.yaml
 ```
 
----
+```yaml
+# Maximum visual & motion polish (superellipses, Motor 2.0, Heroine, a11y)
+include:
+  - package:lintervention/app.yaml
+  - package:lintervention/polish.yaml
+```
 
-## Which rules should I use?
-
-Lintervention comes with two sets of rules:
-
-- `app.yaml` - for your Flutter and Dart applications
-- `package.yaml` - for public Dart packages that you intend to publish
-
-The main differences are that `app.yaml` disables some rules that are more suited for public code that can be consumed by anyone.
-
-See the next section for more details on the differences.
-
-## Why the changes? 🤔
-
-We love the rules from `very_good_analysis`, but we wanted to make some changes to make it more suitable for our workflows. Here are the changes we made:
-
-### Both `app.yaml` and `package.yaml`
-- **No `prefer_single_quotes`**, since not all of our devs use US keyboard layouts, and it's not easier to type single quotes on most other layouts. Instead, we gain the benefit of never having to think about whether to use single or double quotes. We also don't have to worry about escaping quotes in strings.
-- **Allow `one_member_abstracts`**, since sometimes we need to define interfaces in the domain layer that need to be implemented in the data layer. They should be allowed even with one member. Top level functions don't work for this usecase.
-- **No `unnecessary_await_in_return`** since it can mess with error catching if not used carefully (see [this issue](https://github.com/dart-lang/linter/issues/2357))
-- **No `prefer_int_literals`** since it will lead to you constantly fighting type inference when ommittin variable types (which we prefer).
-
-### `app.yaml` only
-- **No const lints** like `flutter_lint`, we decided to remove most of them since their real-world benefit is probably minimal in most cases, and they can lead to unnecessary code changes. See [this discussion](https://github.com/dart-lang/core/issues/833) if you want to learn more.
-- **No `public_member_api_docs`** since you should decide yourself which parts of your app need documentation. We don't think it's necessary to document every public member in an app where the code is only consumed by you and your team.
+Then run `dart analyze --fatal-infos` (or restart the Dart Analysis Server in your IDE).
 
 ---
 
-## Use the badge
+## Presets
 
-Show off your cool linting by using the badge in your readme:
+| Preset | Purpose |
+|---|---|
+| `app.yaml` | Apps. Strict Dart soundness + all agentic Dart/Flutter guardrails + `no_comments`. |
+| `package.yaml` | Published packages. Same guardrails, but swaps `no_comments` for `no_internal_comments` + `exported_api_docs` (only exported public APIs may—and must—have `///` docs; `lib/src/` internals stay comment-free). |
+| `polish.yaml` | Composable opt-in add-on for whynotmake.it UI craft: superellipses, `package:motor` 2.0 + `package:motor_widgets`, `package:heroine`, GPU blur caps, and accessible tap controls. |
+
+---
+
+## Custom Plugin Rules
+
+All custom rules run natively inside `dart analyze` via Dart's `analysis_server_plugin`.
+
+### Comments & Public API Docs
+| Rule | Preset | What it enforces |
+|---|---|---|
+| `no_comments` | `app.yaml` | Bans all comments (`//`, `/* */`, `///`, `/** */`) except standard Dart directives (`// ignore:`, `// ignore_for_file:`, `// coverage:ignore-*`, `// @dart=`). |
+| `no_internal_comments` | `package.yaml` | Bans all non-doc comments everywhere, and bans doc comments everywhere except exported public API declarations. |
+| `exported_api_docs` | `package.yaml` | Requires `///` docs on exported public API declarations without flagging unexported `lib/src/` internals. |
+
+### Dart Soundness & Correctness (`app.yaml` & `package.yaml`)
+| Rule | What it enforces |
+|---|---|
+| `no_default_on_closed_type` | Bans `default:` and untyped `_ =>` catch-alls when switching on an `enum` or `sealed` class. |
+| `no_dynamic` | Bans explicit `dynamic` annotations (outside `test/` and `@override` signatures). |
+| `no_cast_from_untyped` | Bans unsafe `as` casts and `.cast()` calls on `dynamic` or `Object?` values (outside `test/`). |
+| `avoid_non_null_assertion` | Bans postfix `!` non-null assertions (outside `test/`). |
+| `avoid_direct_collection_equality` | Bans `==` / `!=` on `List`, `Set`, and `Map` (which check identity, not contents). |
+
+### Flutter & Hooks Guardrails (`app.yaml` & `package.yaml`)
+*All Flutter rules resolve actual `package:flutter` / `dart:ui` types, so they never false-positive in pure Dart packages.*
+
+| Rule | What it enforces |
+|---|---|
+| `avoid_frame_deferral` | Bans `addPostFrameCallback`, `scheduleFrameCallback`, `scheduleFrame`, and `endOfFrame`. |
+| `avoid_future_and_stream_builders` | Bans `FutureBuilder` and `StreamBuilder` in favor of managing async state outside the widget tree. |
+| `dispose_fields` | Requires owned disposable fields in `State` to be disposed in `dispose()`. |
+| `avoid_disposing_late_fields` | Bans disposing uninitialized `late` fields in `State.dispose()`. |
+| `always_remove_listener` | Requires `addListener()` calls in `State` to be removed (or their controller disposed) in `dispose()`. |
+| `avoid_unremovable_callbacks_in_listeners` | Bans inline closures in `void`-returning `addListener()` / `removeListener()`. |
+| `avoid_mounted_in_setstate` | Bans checking `mounted` inside a `setState()` callback instead of before calling it. |
+| `avoid_inherited_widget_in_initstate` | Bans static `InheritedWidget` lookups (`Theme.of`, `MediaQuery.of`, `dependOnInheritedWidgetOfExactType`) in `initState()`. |
+| `avoid_shrink_wrap_in_lists` | Bans `shrinkWrap: true` in scrollable lists and grids. |
+| `use_dedicated_media_query_methods` | Prefers `MediaQuery.<prop>Of(context)` over `MediaQuery.of(context).<prop>`. |
+| `avoid_conditional_hooks` | Enforces the Rules of Hooks (no hooks in conditionals, loops, short-circuit RHS, or after early returns). |
+
+### Polish Add-on (`polish.yaml`)
+| Rule | What it enforces |
+|---|---|
+| `prefer_superellipse_shapes` | Bans `RoundedRectangleBorder`, `ClipRRect`, `RRect`, `BoxDecoration(borderRadius: ...)`, `Material(borderRadius: ...)`, `InkWell`/`InkResponse(borderRadius: ...)`, `PhysicalModel(borderRadius: ...)`, and `drawRRect`/`clipRRect`/`addRRect` in favor of superellipses. |
+| `prefer_motor_animations` | Bans `AnimationController`, `TweenAnimationBuilder`, `ReorderableListView`, and Flutter `Animated*` widgets in favor of `package:motor` 2.0 and `package:motor_widgets`. |
+| `prefer_heroine` | Bans `Hero` and `HeroController` in favor of `Heroine` and `HeroineController` from `package:heroine`. |
+| `avoid_heavy_blur` | Bans `ImageFilter.blur` with `sigmaX` or `sigmaY` > 20. |
+| `avoid_gesture_detector_for_tap` | Bans `GestureDetector` tap handlers without an enclosing `Semantics` or `FocusableActionDetector`. |
+
+---
+
+## Badge
 
 ```md
 [![lints by lintervention](https://img.shields.io/badge/lints_by-lintervention-3A5A40)](https://github.com/whynotmake-it/lintervention)
 ```
 
----
-
 [website]: https://whynotmake.it
-
-[dart_install_link]: https://dart.dev/get-dart
-[license_badge]: https://img.shields.io/badge/license-MIT-blue.svg
-[license_link]: https://opensource.org/licenses/MIT
-
-[melos_badge]: https://img.shields.io/badge/maintained%20with-melos-f700ff.svg?style=flat-square
-[melos_link]: https://github.com/invertase/melos
-
 [badge]: https://img.shields.io/badge/lints_by-lintervention-3A5A40
 [repo_link]: https://github.com/whynotmake-it/lintervention
