@@ -1,3 +1,9 @@
+## 1.0.0-dev.2
+
+> Note: This release has breaking changes.
+
+ - **BREAKING** **FEAT**: catch microtask deferrals in avoid_frame_deferral and fix its ignore hint ([#30](https://github.com/whynotmake-it/lintervention/issues/30)). ([69f0b642](https://github.com/whynotmake-it/lintervention/commit/69f0b6426f0451c27ce2c253908fdabcc634cb6c))
+
 ## 1.0.0-dev.1
 
 > Note: This release has breaking changes.

@@ -1,6 +1,6 @@
 name: lintervention
 description: Opinionated Dart & Flutter lint rules and analyzer plugin built as deterministic guardrails for the agentic era.
-version: 1.0.0-dev.1
+version: 1.0.0-dev.2
 repository: https://github.com/whynotmake-it/lintervention
 homepage: https://whynotmake.it
 topics: [lints, analyzer, analysis]
