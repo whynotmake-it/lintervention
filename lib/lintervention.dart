@@ -1,4 +1,3 @@
-/// Effective lint rules used internally by whynotmake.it.
-///
-/// Based on very_good_analysis.
+/// Opinionated Dart & Flutter lint rules and analyzer plugin built as
+/// deterministic guardrails for the agentic era.
 library;
