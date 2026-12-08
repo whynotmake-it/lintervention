@@ -36,10 +36,10 @@ class PreferMotorAnimations extends AnalysisRule {
     RuleVisitorRegistry registry,
     RuleContext context,
   ) {
-    final visitor = _PreferMotorAnimationsVisitor(this);
-    registry
-      ..addInstanceCreationExpression(this, visitor)
-      ..addNamedType(this, visitor);
+    registry.addInstanceCreationExpression(
+      this,
+      _PreferMotorAnimationsVisitor(this),
+    );
   }
 }
 
@@ -94,21 +94,6 @@ class _PreferMotorAnimationsVisitor extends SimpleAstVisitor<void> {
         node.constructorName,
         arguments: [typeName, replacement],
       );
-    }
-  }
-
-  @override
-  void visitNamedType(NamedType node) {
-    if (!isFlutterType(node.type, 'AnimationController')) {
-      return;
-    }
-    if (node.parent is ConstructorName) {
-      return;
-    }
-    const typeName = 'AnimationController';
-    final replacement = _replacements[typeName];
-    if (replacement != null) {
-      rule.reportAtNode(node, arguments: [typeName, replacement]);
     }
   }
 }
