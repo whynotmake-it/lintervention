@@ -52,6 +52,8 @@ Include exactly one preset. The analyzer doesn't merge plugin `diagnostics:` map
 
 Then run `dart analyze --fatal-infos` (or restart the Dart Analysis Server in your IDE).
 
+To suppress a custom rule, prefix it with the plugin name: `// ignore: lintervention/avoid_frame_deferral`. The unprefixed `// ignore: avoid_frame_deferral` has no effect. Dart SDK lints like `empty_catches` take no prefix.
+
 ---
 
 ## Presets
@@ -90,7 +92,7 @@ All custom rules run natively inside `dart analyze` via Dart's `analysis_server_
 
 | Rule | What it enforces |
 |---|---|
-| `avoid_frame_deferral` | Bans `addPostFrameCallback`, `scheduleFrameCallback`, `scheduleFrame`, and `endOfFrame`. |
+| `avoid_frame_deferral` | Bans `addPostFrameCallback`, `scheduleFrameCallback`, `scheduleFrame`, and `endOfFrame`, plus the usual workarounds inside `State` and `RenderObject` classes: `scheduleMicrotask`, `Future.microtask`, `Future(...)`, `Timer.run`, and zero-delay `Future.delayed` / `Timer`. |
 | `avoid_future_and_stream_builders` | Bans `FutureBuilder` and `StreamBuilder` in favor of managing async state outside the widget tree. |
 | `dispose_fields` | Requires owned disposable fields in `State` to be disposed in `dispose()`. Borrowed references (assigned from `widget.*` or looked up through `context`) and framework-owned `State`/`Route`/`Element` objects are exempt. |
 | `avoid_disposing_late_fields` | Bans disposing `late` fields in `State.dispose()` unless they have an initializer or `initState()` always assigns them. |

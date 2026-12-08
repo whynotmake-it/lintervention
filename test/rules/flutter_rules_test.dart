@@ -73,6 +73,12 @@ class ChangeNotifier {
 
 class TextEditingController extends ChangeNotifier {}
 
+class RenderObject {
+  void performLayout() {}
+}
+
+class RenderBox extends RenderObject {}
+
 class NavigatorState extends State<StatefulWidget> {
   @override
   Widget build(BuildContext context) => Widget();
@@ -252,6 +258,92 @@ Future<void> f() async {
         lint(129, 34),
       ],
     );
+  }
+
+  Future<void> test_microtasks_and_zero_delays_in_state_flagged() async {
+    await assertDiagnostics(
+      '''
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+class MyWidget extends StatefulWidget {}
+
+class _MyState extends State<MyWidget> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {});
+    Future(() {});
+    Future<void>.delayed(Duration.zero);
+    Future<void>.delayed(const Duration());
+    Timer.run(() {});
+    Timer(Duration.zero, () {});
+  }
+
+  @override
+  Widget build(BuildContext context) => Widget();
+}
+''',
+      [
+        lint(205, 23),
+        lint(234, 13),
+        lint(253, 35),
+        lint(294, 38),
+        lint(338, 16),
+        lint(360, 27),
+      ],
+    );
+  }
+
+  Future<void> test_microtask_in_render_object_flagged() async {
+    await assertDiagnostics(
+      '''
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+class _RenderMeasure extends RenderBox {
+  @override
+  void performLayout() {
+    Timer.run(() {});
+  }
+}
+''',
+      [lint(144, 16)],
+    );
+  }
+
+  Future<void> test_microtasks_outside_state_and_real_delays_allowed() async {
+    await assertNoDiagnostics('''
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+void helper() {
+  Future.microtask(() {});
+  Timer.run(() {});
+}
+
+class Service {
+  void start() => Future<void>.delayed(Duration.zero);
+}
+
+class MyWidget extends StatefulWidget {}
+
+class _MyState extends State<MyWidget> {
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(seconds: 1));
+    Future.value(1);
+    Timer(const Duration(milliseconds: 250), () {});
+  }
+
+  @override
+  Widget build(BuildContext context) => Widget();
+}
+''');
   }
 
   Future<void> test_non_flutter_scheduler_binding_allowed() async {
