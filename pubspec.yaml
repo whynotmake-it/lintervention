@@ -24,9 +24,11 @@ dev_dependencies:
 melos:
   useRootAsPackage: true
 
-  commands:
+  command:
     version:
       workspaceChangelog: false
+      hooks:
+        preCommit: dart run tool/sync_preset_versions.dart
 
   scripts:
     analyze:
