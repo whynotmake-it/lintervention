@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 1.0.0-dev.1
+
+> Note: This release has breaking changes.
+
+ - **BREAKING** **FIX**: address false positives and preset merging from first app rollout ([#28](https://github.com/whynotmake-it/lintervention/issues/28)).
+
 ## 1.0.0-dev.0
 
 > Note: This release has breaking changes.
