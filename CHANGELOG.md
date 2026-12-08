@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 1.0.0-dev.0
+
+> Note: This release has breaking changes.
+
+ - **BREAKING** **FEAT**: rebrand `lintervention` 1.0.0 as a self-contained agentic analyzer plugin (#27).
+   - Drop `very_good_analysis` dependency and vendor curated Dart SDK lint rules in `analysis_options.1.0.0.yaml` (requires Dart `^3.14.0`).
+   - Add native `analysis_server_plugin` with custom Dart soundness, Flutter/hooks guardrail, comment/doc, and `polish.yaml` rules.
+   - Add `polish.yaml` opt-in preset alongside updated `app.yaml` and `package.yaml` presets.
+
 ## 2025-09-30
 
 ### Changes

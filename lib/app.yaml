@@ -3,7 +3,7 @@ include: ./analysis_options.1.0.0.yaml
 
 plugins:
   lintervention:
-    version: ^1.0.0
+    version: ^1.0.0-dev.0
     diagnostics:
       always_remove_listener: true
       avoid_conditional_hooks: true

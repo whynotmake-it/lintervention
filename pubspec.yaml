@@ -1,6 +1,6 @@
 name: lintervention
 description: Opinionated Dart & Flutter lint rules and analyzer plugin built as deterministic guardrails for the agentic era.
-version: 1.0.0
+version: 1.0.0-dev.0
 repository: https://github.com/whynotmake-it/lintervention
 homepage: https://whynotmake.it
 topics: [lints, analyzer, analysis]
@@ -29,9 +29,8 @@ melos:
 
   scripts:
     analyze:
-      run: |
-        dart analyze . --fatal-infos
       exec:
+        command: dart analyze . --fatal-infos
         # We are setting the concurrency to 1 because a higher concurrency can crash
         # the analysis server on low performance machines (like GitHub Actions).
         concurrency: 1
@@ -40,8 +39,8 @@ melos:
         - Note: you can also rely on your IDEs Dart Analysis / Issues window.
     
     test:select:
-      run: dart test
       exec:
+        command: dart test
         concurrency: 6
       packageFilters:
         dirExists: test
@@ -52,11 +51,11 @@ melos:
       description: Run all dart tests in this project.
 
     coverage:select:
-      run: |
-        dart test --coverage=coverage && 
-        dart pub global run coverage:format_coverage --lcov --in=coverage --out=coverage/lcov.info &&
-        rm -rf coverage/test/
       exec:
+        command: |
+          dart test --coverage=coverage && 
+          dart pub global run coverage:format_coverage --lcov --in=coverage --out=coverage/lcov.info &&
+          rm -rf coverage/test/
         concurrency: 6
       packageFilters:
         dirExists: test

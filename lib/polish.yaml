@@ -6,7 +6,7 @@
 #   - package:lintervention/polish.yaml
 plugins:
   lintervention:
-    version: ^1.0.0
+    version: ^1.0.0-dev.0
     diagnostics:
       avoid_gesture_detector_for_tap: true
       avoid_heavy_blur: true
