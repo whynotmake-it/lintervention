@@ -1,0 +1,33 @@
+# Recommended rules for Flutter apps plus the maximum-polish rules
+# (superellipses + Motor 2.0 + Heroine + UI craft).
+#
+# The analyzer replaces a plugin's whole `diagnostics:` map per include
+# instead of merging it, so this preset lists every rule explicitly.
+include: ./analysis_options.1.0.0.yaml
+
+plugins:
+  lintervention:
+    version: ^1.0.0-dev.0
+    diagnostics:
+      always_remove_listener: true
+      avoid_conditional_hooks: true
+      avoid_direct_collection_equality: true
+      avoid_disposing_late_fields: true
+      avoid_frame_deferral: true
+      avoid_future_and_stream_builders: true
+      avoid_gesture_detector_for_tap: true
+      avoid_heavy_blur: true
+      avoid_inherited_widget_in_initstate: true
+      avoid_mounted_in_setstate: true
+      avoid_non_null_assertion: true
+      avoid_shrink_wrap_in_lists: true
+      avoid_unremovable_callbacks_in_listeners: true
+      dispose_fields: true
+      no_cast_from_untyped: true
+      no_comments: true
+      no_default_on_closed_type: true
+      no_dynamic: true
+      prefer_heroine: true
+      prefer_motor_animations: true
+      prefer_superellipse_shapes: true
+      use_dedicated_media_query_methods: true

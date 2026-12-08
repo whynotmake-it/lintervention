@@ -2,6 +2,7 @@ import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:lintervention/src/flutter_utils.dart';
@@ -65,6 +66,7 @@ class _AvoidDisposingLateFieldsVisitor extends SimpleAstVisitor<void> {
       }
     }
 
+    lateFields.removeAll(_fieldsAlwaysAssignedInInitState(node));
     if (lateFields.isEmpty) {
       return;
     }
@@ -76,6 +78,54 @@ class _AvoidDisposingLateFieldsVisitor extends SimpleAstVisitor<void> {
 
     disposeMethod.body.accept(_LateDisposeFinder(rule, lateFields));
   }
+}
+
+Set<String> _fieldsAlwaysAssignedInInitState(ClassDeclaration node) {
+  final body = findMethod(node, 'initState')?.body;
+  if (body is! BlockFunctionBody) {
+    return const {};
+  }
+  final assigned = <String>{};
+  for (final statement in body.block.statements) {
+    if (_canReturn(statement)) {
+      break;
+    }
+    if (statement is! ExpressionStatement) {
+      continue;
+    }
+    final expression = statement.expression;
+    if (expression is! AssignmentExpression ||
+        expression.operator.type != TokenType.EQ) {
+      continue;
+    }
+    switch (expression.leftHandSide) {
+      case SimpleIdentifier(:final name):
+        assigned.add(name);
+      case PropertyAccess(target: ThisExpression(), :final propertyName):
+        assigned.add(propertyName.name);
+      case _:
+        break;
+    }
+  }
+  return assigned;
+}
+
+bool _canReturn(Statement statement) {
+  final finder = _ReturnFinder();
+  statement.accept(finder);
+  return finder.found;
+}
+
+class _ReturnFinder extends RecursiveAstVisitor<void> {
+  bool found = false;
+
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    found = true;
+  }
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {}
 }
 
 class _LateDisposeFinder extends RecursiveAstVisitor<void> {

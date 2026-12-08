@@ -59,6 +59,7 @@ abstract class State<T extends StatefulWidget> {
   BuildContext get context => BuildContext();
   bool get mounted => true;
   void initState() {}
+  void didChangeDependencies() {}
   void dispose() {}
   void setState(void Function() fn) {}
   Widget build(BuildContext context);
@@ -71,6 +72,23 @@ class ChangeNotifier {
 }
 
 class TextEditingController extends ChangeNotifier {}
+
+class NavigatorState extends State<StatefulWidget> {
+  @override
+  Widget build(BuildContext context) => Widget();
+}
+
+class Navigator {
+  static NavigatorState of(BuildContext context) => NavigatorState();
+}
+
+class Route<T> {
+  void dispose() {}
+}
+
+class ModalRoute<T> extends Route<T> {
+  static ModalRoute<Object?>? of(BuildContext context) => null;
+}
 
 class SchedulerBinding {
   void addPostFrameCallback(void Function(Duration) cb) {}
@@ -329,6 +347,67 @@ class _MyState extends State<MyWidget> {
 ''');
   }
 
+  Future<void> test_framework_owned_and_context_lookups_pass() async {
+    await assertNoDiagnostics('''
+import 'package:flutter/widgets.dart';
+
+class Container {
+  void dispose() {}
+}
+
+class Scope {
+  static Container containerOf(BuildContext context, {bool listen = true}) =>
+      Container();
+}
+
+extension on BuildContext {
+  Container read() => Container();
+}
+
+class MyWidget extends StatefulWidget {}
+
+class _MyState extends State<MyWidget> {
+  NavigatorState? _navigator;
+  Route<Object?>? _route;
+  late final Container _container = Scope.containerOf(context, listen: false);
+  late final Container _read = context.read();
+
+  @override
+  void didChangeDependencies() {
+    _navigator = Navigator.of(context);
+    _route = ModalRoute.of(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => Widget();
+}
+''');
+  }
+
+  Future<void> test_context_free_factory_still_flagged() async {
+    await assertDiagnostics(
+      '''
+import 'package:flutter/widgets.dart';
+
+class Container {
+  void dispose() {}
+}
+
+Container create() => Container();
+
+class MyWidget extends StatefulWidget {}
+
+class _MyState extends State<MyWidget> {
+  final Container _owned = create();
+
+  @override
+  Widget build(BuildContext context) => Widget();
+}
+''',
+      [lint(218, 6)],
+    );
+  }
+
   Future<void> test_non_flutter_state_class_ignored() async {
     await assertNoDiagnostics('''
 class Disposable {
@@ -400,6 +479,73 @@ class _MyState extends State<MyWidget> {
 }
 ''',
       [lint(299, 11)],
+    );
+  }
+
+  Future<void> test_late_field_always_assigned_in_init_state_allowed() async {
+    await assertNoDiagnostics('''
+import 'package:flutter/widgets.dart';
+
+class MyWidget extends StatefulWidget {}
+
+class _MyState extends State<MyWidget> {
+  late TextEditingController _controller;
+  late TextEditingController _other;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+    this._other = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _other.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Widget();
+}
+''');
+  }
+
+  Future<void>
+  test_late_field_conditionally_assigned_in_init_state_flagged() async {
+    await assertDiagnostics(
+      '''
+import 'package:flutter/widgets.dart';
+
+class MyWidget extends StatefulWidget {}
+
+class _MyState extends State<MyWidget> {
+  late TextEditingController _conditional;
+  late TextEditingController _afterReturn;
+
+  @override
+  void initState() {
+    super.initState();
+    if (mounted) {
+      _conditional = TextEditingController();
+    }
+    if (!mounted) return;
+    _afterReturn = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _conditional.dispose();
+    _afterReturn.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Widget();
+}
+''',
+      [lint(447, 22), lint(475, 22)],
     );
   }
 }
@@ -963,7 +1109,6 @@ class Demo {
 }
 ''',
       [
-        lint(60, 19),
         lint(126, 19),
         lint(177, 17),
         lint(225, 15),
@@ -971,6 +1116,20 @@ class Demo {
         lint(337, 29),
       ],
     );
+  }
+
+  Future<void> test_borrowed_controller_type_annotations_allowed() async {
+    await assertNoDiagnostics('''
+import 'package:flutter/widgets.dart';
+
+abstract class Route {
+  AnimationController? get controller;
+
+  AnimationController get swipeController => controller ?? fallback();
+
+  AnimationController fallback();
+}
+''');
   }
 
   Future<void> test_non_flutter_animation_classes_allowed() async {

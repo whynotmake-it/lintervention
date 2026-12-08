@@ -39,11 +39,16 @@ include: package:lintervention/package.yaml
 ```
 
 ```yaml
-# Maximum visual & motion polish (superellipses, Motor 2.0, Heroine, a11y)
-include:
-  - package:lintervention/app.yaml
-  - package:lintervention/polish.yaml
+# Apps with maximum visual & motion polish (superellipses, Motor 2.0, Heroine, a11y)
+include: package:lintervention/app_polish.yaml
 ```
+
+```yaml
+# Published packages with maximum polish
+include: package:lintervention/package_polish.yaml
+```
+
+Include exactly one preset. The analyzer doesn't merge plugin `diagnostics:` maps across includes: the last one wins and replaces the others completely. So listing two lintervention presets, or adding your own `plugins: lintervention: diagnostics:` block, silently turns off every rule you didn't list there. To change the rule set, copy the preset's full `diagnostics:` list into your `analysis_options.yaml` and edit it there.
 
 Then run `dart analyze --fatal-infos` (or restart the Dart Analysis Server in your IDE).
 
@@ -55,7 +60,8 @@ Then run `dart analyze --fatal-infos` (or restart the Dart Analysis Server in yo
 |---|---|
 | `app.yaml` | Apps. Strict Dart soundness + all agentic Dart/Flutter guardrails + `no_comments`. |
 | `package.yaml` | Published packages. Same guardrails, but swaps `no_comments` for `no_internal_comments` + `exported_api_docs` (only exported public APIs may—and must—have `///` docs; `lib/src/` internals stay comment-free). |
-| `polish.yaml` | Composable opt-in add-on for whynotmake.it UI craft: superellipses, `package:motor` 2.0 + `package:motor_widgets`, `package:heroine`, GPU blur caps, and accessible tap controls. |
+| `app_polish.yaml` | `app.yaml` plus the polish rules for whynotmake.it UI craft: superellipses, `package:motor` 2.0 + `package:motor_widgets`, `package:heroine`, GPU blur caps, and accessible tap controls. |
+| `package_polish.yaml` | `package.yaml` plus the same polish rules. |
 
 ---
 
@@ -86,8 +92,8 @@ All custom rules run natively inside `dart analyze` via Dart's `analysis_server_
 |---|---|
 | `avoid_frame_deferral` | Bans `addPostFrameCallback`, `scheduleFrameCallback`, `scheduleFrame`, and `endOfFrame`. |
 | `avoid_future_and_stream_builders` | Bans `FutureBuilder` and `StreamBuilder` in favor of managing async state outside the widget tree. |
-| `dispose_fields` | Requires owned disposable fields in `State` to be disposed in `dispose()`. |
-| `avoid_disposing_late_fields` | Bans disposing uninitialized `late` fields in `State.dispose()`. |
+| `dispose_fields` | Requires owned disposable fields in `State` to be disposed in `dispose()`. Borrowed references (assigned from `widget.*` or looked up through `context`) and framework-owned `State`/`Route`/`Element` objects are exempt. |
+| `avoid_disposing_late_fields` | Bans disposing `late` fields in `State.dispose()` unless they have an initializer or `initState()` always assigns them. |
 | `always_remove_listener` | Requires `addListener()` calls in `State` to be removed (or their controller disposed) in `dispose()`. |
 | `avoid_unremovable_callbacks_in_listeners` | Bans inline closures in `void`-returning `addListener()` / `removeListener()`. |
 | `avoid_mounted_in_setstate` | Bans checking `mounted` inside a `setState()` callback instead of before calling it. |
@@ -96,11 +102,11 @@ All custom rules run natively inside `dart analyze` via Dart's `analysis_server_
 | `use_dedicated_media_query_methods` | Prefers `MediaQuery.<prop>Of(context)` over `MediaQuery.of(context).<prop>`. |
 | `avoid_conditional_hooks` | Enforces the Rules of Hooks (no hooks in conditionals, loops, short-circuit RHS, or after early returns). |
 
-### Polish Add-on (`polish.yaml`)
+### Polish Rules (`app_polish.yaml` & `package_polish.yaml`)
 | Rule | What it enforces |
 |---|---|
 | `prefer_superellipse_shapes` | Bans `RoundedRectangleBorder`, `ClipRRect`, `RRect`, `BoxDecoration(borderRadius: ...)`, `Material(borderRadius: ...)`, `InkWell`/`InkResponse(borderRadius: ...)`, `PhysicalModel(borderRadius: ...)`, and `drawRRect`/`clipRRect`/`addRRect` in favor of superellipses. |
-| `prefer_motor_animations` | Bans `AnimationController`, `TweenAnimationBuilder`, `ReorderableListView`, and Flutter `Animated*` widgets in favor of `package:motor` 2.0 and `package:motor_widgets`. |
+| `prefer_motor_animations` | Bans constructing `AnimationController`, `TweenAnimationBuilder`, `ReorderableListView`, and Flutter `Animated*` widgets in favor of `package:motor` 2.0 and `package:motor_widgets`. |
 | `prefer_heroine` | Bans `Hero` and `HeroController` in favor of `Heroine` and `HeroineController` from `package:heroine`. |
 | `avoid_heavy_blur` | Bans `ImageFilter.blur` with `sigmaX` or `sigmaY` > 20. |
 | `avoid_gesture_detector_for_tap` | Bans `GestureDetector` tap handlers without an enclosing `Semantics` or `FocusableActionDetector`. |

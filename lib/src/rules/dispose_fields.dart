@@ -3,6 +3,7 @@ import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:lintervention/src/flutter_utils.dart';
 
@@ -60,7 +61,7 @@ class _DisposeFieldsVisitor extends SimpleAstVisitor<void> {
       }
       for (final variable in member.fields.variables) {
         final type = variable.declaredFragment?.element.type;
-        if (isDisposableType(type)) {
+        if (isDisposableType(type) && !_isFrameworkOwned(type)) {
           ownedDisposableFields[variable.name.lexeme] = variable;
         }
       }
@@ -70,9 +71,9 @@ class _DisposeFieldsVisitor extends SimpleAstVisitor<void> {
       return;
     }
 
-    final borrowedFromWidget = _findWidgetAssignedFields(body);
+    final borrowed = _findBorrowedFields(body);
     ownedDisposableFields.removeWhere(
-      (name, _) => borrowedFromWidget.contains(name),
+      (name, _) => borrowed.contains(name),
     );
 
     if (ownedDisposableFields.isEmpty) {
@@ -93,13 +94,18 @@ class _DisposeFieldsVisitor extends SimpleAstVisitor<void> {
   }
 }
 
-Set<String> _findWidgetAssignedFields(BlockClassBody body) {
-  final finder = _WidgetAssignmentFinder();
+bool _isFrameworkOwned(DartType? type) =>
+    isSubtypeOf(type, typeName: 'State') ||
+    isSubtypeOf(type, typeName: 'Route') ||
+    isSubtypeOf(type, typeName: 'Element');
+
+Set<String> _findBorrowedFields(BlockClassBody body) {
+  final finder = _BorrowedAssignmentFinder();
   body.accept(finder);
   return finder.borrowedFields;
 }
 
-class _WidgetAssignmentFinder extends RecursiveAstVisitor<void> {
+class _BorrowedAssignmentFinder extends RecursiveAstVisitor<void> {
   final borrowedFields = <String>{};
 
   @override
@@ -107,7 +113,7 @@ class _WidgetAssignmentFinder extends RecursiveAstVisitor<void> {
     final initializer = node.initializer;
     if (node.parent?.parent is FieldDeclaration &&
         initializer != null &&
-        _referencesWidget(initializer)) {
+        _isBorrowed(initializer)) {
       borrowedFields.add(node.name.lexeme);
     }
     super.visitVariableDeclaration(node);
@@ -117,7 +123,7 @@ class _WidgetAssignmentFinder extends RecursiveAstVisitor<void> {
   void visitAssignmentExpression(AssignmentExpression node) {
     final lhs = node.leftHandSide;
     final rhs = node.rightHandSide;
-    if (_referencesWidget(rhs)) {
+    if (_isBorrowed(rhs)) {
       if (lhs is SimpleIdentifier) {
         borrowedFields.add(lhs.name);
       } else if (lhs is PropertyAccess && lhs.target is ThisExpression) {
@@ -126,6 +132,24 @@ class _WidgetAssignmentFinder extends RecursiveAstVisitor<void> {
     }
     super.visitAssignmentExpression(node);
   }
+
+  bool _isBorrowed(Expression expr) =>
+      _referencesWidget(expr) || _isContextLookup(expr);
+
+  bool _isContextLookup(Expression expr) {
+    if (expr is! MethodInvocation) {
+      return false;
+    }
+    if (_isContext(expr.realTarget)) {
+      return true;
+    }
+    return expr.argumentList.arguments.any(
+      (argument) => _isContext(argument.argumentExpression),
+    );
+  }
+
+  bool _isContext(Expression? expr) =>
+      expr is SimpleIdentifier && isBuildContextType(expr.staticType);
 
   bool _referencesWidget(Expression expr) {
     if (expr is PrefixedIdentifier && expr.prefix.name == 'widget') {

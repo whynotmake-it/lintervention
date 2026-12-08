@@ -23,8 +23,10 @@ class AvoidGestureDetectorForTap extends AnalysisRule {
     'activation, and no semantic button role.',
     correctionMessage:
         'Use a real button widget (FilledButton, TextButton, IconButton, '
-        'InkWell) or wrap with FocusableActionDetector and Semantics(button: '
-        'true) for custom interactive controls.',
+        'InkWell), or wrap custom controls with FocusableActionDetector and '
+        'Semantics(button: true). For tap targets that are not buttons (e.g. '
+        'padding that focuses a text field), use Semantics(onTap: ...) without '
+        'button: true so the role is not mislabeled.',
   );
 
   @override

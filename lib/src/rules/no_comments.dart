@@ -23,7 +23,9 @@ class NoComments extends AnalysisRule {
     correctionMessage:
         'Remove the comment. If it explains a workaround, fix the underlying '
         'issue instead; if it explains complex logic, extract a well-named '
-        'function or type.',
+        'function or type. To ignore an exception on purpose, name it _ '
+        '(e.g. on FormatException catch (_) {}) instead of commenting an '
+        'empty catch block.',
   );
 
   @override
