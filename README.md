@@ -52,6 +52,8 @@ Include exactly one preset. The analyzer doesn't merge plugin `diagnostics:` map
 
 Then run `dart analyze --fatal-infos` (or restart the Dart Analysis Server in your IDE).
 
+To suppress a custom rule, prefix it with the plugin name: `// ignore: lintervention/avoid_frame_deferral`. The unprefixed `// ignore: avoid_frame_deferral` has no effect. Dart SDK lints like `empty_catches` take no prefix.
+
 ---
 
 ## Presets

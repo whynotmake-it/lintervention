@@ -28,8 +28,8 @@ class AvoidFrameDeferral extends AnalysisRule {
         'results into widgets, use LayoutBuilder or a custom RenderObject that '
         'calls invokeLayoutCallback. Only where Flutter forbids synchronous '
         'mutation (e.g. a locked Navigator), add '
-        '// ignore: avoid_frame_deferral; never work around this rule with '
-        'scheduleMicrotask, Future.microtask, or a one-shot Ticker.',
+        '// ignore: lintervention/avoid_frame_deferral; never work around this '
+        'rule with scheduleMicrotask, Future.microtask, or a one-shot Ticker.',
   );
 
   @override
