@@ -1,3 +1,9 @@
+## 1.0.0-dev.3
+
+> Note: This release has breaking changes.
+
+ - **BREAKING** **FEAT**: add require_debug_label and exempt test directories from UI-only rules ([#31](https://github.com/whynotmake-it/lintervention/issues/31)). ([1195aae5](https://github.com/whynotmake-it/lintervention/commit/1195aae5d9eccd1f325f10f4fe4bf6662231db4e))
+
 ## 1.0.0-dev.2
 
 > Note: This release has breaking changes.
