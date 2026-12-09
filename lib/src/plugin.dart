@@ -23,6 +23,7 @@ import 'package:lintervention/src/rules/no_internal_comments.dart';
 import 'package:lintervention/src/rules/prefer_heroine.dart';
 import 'package:lintervention/src/rules/prefer_motor_animations.dart';
 import 'package:lintervention/src/rules/prefer_superellipse_shapes.dart';
+import 'package:lintervention/src/rules/require_debug_label.dart';
 import 'package:lintervention/src/rules/use_dedicated_media_query_methods.dart';
 
 class LinterventionPlugin extends Plugin {
@@ -55,6 +56,7 @@ class LinterventionPlugin extends Plugin {
       ..registerLintRule(PreferHeroine())
       ..registerLintRule(PreferMotorAnimations())
       ..registerLintRule(PreferSuperellipseShapes())
+      ..registerLintRule(RequireDebugLabel())
       ..registerLintRule(UseDedicatedMediaQueryMethods());
   }
 }

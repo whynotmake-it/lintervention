@@ -16,6 +16,7 @@ import 'package:lintervention/src/rules/dispose_fields.dart';
 import 'package:lintervention/src/rules/prefer_heroine.dart';
 import 'package:lintervention/src/rules/prefer_motor_animations.dart';
 import 'package:lintervention/src/rules/prefer_superellipse_shapes.dart';
+import 'package:lintervention/src/rules/require_debug_label.dart';
 import 'package:lintervention/src/rules/use_dedicated_media_query_methods.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
@@ -37,6 +38,7 @@ void main() {
     defineReflectiveTests(PreferHeroineTest);
     defineReflectiveTests(AvoidHeavyBlurTest);
     defineReflectiveTests(AvoidGestureDetectorForTapTest);
+    defineReflectiveTests(RequireDebugLabelTest);
   });
 }
 
@@ -97,7 +99,9 @@ class ModalRoute<T> extends Route<T> {
 }
 
 class SchedulerBinding {
-  void addPostFrameCallback(void Function(Duration) cb) {}
+  void addPostFrameCallback(void Function(Duration) cb, {String debugLabel = 'callback'}) {}
+  Future<T> scheduleTask<T>(T Function() task, int priority, {String? debugLabel}) =>
+      throw UnimplementedError();
   void scheduleFrameCallback(void Function(Duration) cb) {}
   void scheduleFrame() {}
   Future<void> get endOfFrame => Future.value();
@@ -170,8 +174,30 @@ class Canvas {
 }
 
 class AnimationController {
-  AnimationController();
+  AnimationController({String? debugLabel});
+  AnimationController.unbounded({String? debugLabel});
 }
+
+class Key {}
+
+class GlobalKey<T extends State<StatefulWidget>> extends Key {
+  factory GlobalKey({String? debugLabel}) => throw UnimplementedError();
+}
+
+class FocusNode {
+  FocusNode({String? debugLabel});
+}
+
+class Ticker {
+  Ticker(void Function(Duration) onTick, {String? debugLabel});
+}
+
+class ScrollController {
+  ScrollController({String? debugLabel});
+}
+
+Future<R> compute<M, R>(R Function(M) callback, M message, {String? debugLabel}) =>
+    throw UnimplementedError();
 
 class AnimatedContainer extends Widget {
   AnimatedContainer({required Duration duration});
@@ -358,6 +384,37 @@ Future<void> f(SchedulerBinding b) async {
   await b.endOfFrame;
 }
 ''');
+  }
+
+  Future<void> test_test_directory_ignored() async {
+    final file = newFile(
+      '$testPackageRootPath/test/fixture_test.dart',
+      '''
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+class MyWidget extends StatefulWidget {}
+
+class _MyState extends State<MyWidget> {
+  @override
+  void initState() {
+    super.initState();
+    Timer.run(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => Widget();
+}
+
+Future<void> f() async {
+  WidgetsBinding.instance.addPostFrameCallback((_) {}, debugLabel: 'probe');
+  WidgetsBinding.instance.scheduleFrame();
+  await WidgetsBinding.instance.endOfFrame;
+}
+''',
+    );
+    await assertNoDiagnosticsInFile(file.path);
   }
 }
 
@@ -776,6 +833,21 @@ void f(EventBus bus) {
   cancel();
 }
 ''');
+  }
+
+  Future<void> test_test_directory_ignored() async {
+    final file = newFile(
+      '$testPackageRootPath/test/fixture_test.dart',
+      '''
+import 'package:flutter/widgets.dart';
+
+void f(ChangeNotifier notifier) {
+  var calls = 0;
+  notifier.addListener(() => calls++);
+}
+''',
+    );
+    await assertNoDiagnosticsInFile(file.path);
   }
 }
 
@@ -1233,6 +1305,18 @@ final AnimationController c = AnimationController();
 final w = AnimatedContainer();
 ''');
   }
+
+  Future<void> test_test_directory_ignored() async {
+    final file = newFile(
+      '$testPackageRootPath/test/fixture_test.dart',
+      '''
+import 'package:flutter/widgets.dart';
+
+final controller = AnimationController();
+''',
+    );
+    await assertNoDiagnosticsInFile(file.path);
+  }
 }
 
 @reflectiveTest
@@ -1268,6 +1352,19 @@ class Hero {
 
 final protagonist = Hero('Link');
 ''');
+  }
+
+  Future<void> test_test_directory_ignored() async {
+    final file = newFile(
+      '$testPackageRootPath/test/fixture_test.dart',
+      '''
+import 'package:flutter/widgets.dart';
+
+final hero = Hero(tag: 'a', child: Widget());
+final heroController = HeroController();
+''',
+    );
+    await assertNoDiagnosticsInFile(file.path);
   }
 }
 
@@ -1351,5 +1448,127 @@ class GestureDetector {
 
 final custom = GestureDetector(onTap: () {});
 ''');
+  }
+}
+
+@reflectiveTest
+class RequireDebugLabelTest extends AnalysisRuleTest {
+  @override
+  void setUp() {
+    rule = RequireDebugLabel();
+    _addFlutterStub(this);
+    newPackage('flutter_hooks').addFile('lib/flutter_hooks.dart', '''
+import 'package:flutter/widgets.dart';
+
+FocusNode useFocusNode({String? debugLabel}) => FocusNode();
+T useMemoized<T>(T Function() valueBuilder) => valueBuilder();
+''');
+    super.setUp();
+  }
+
+  Future<void> test_unlabeled_flutter_objects_flagged() async {
+    await assertDiagnostics(
+      '''
+import 'package:flutter/widgets.dart';
+
+final key = GlobalKey();
+final typedKey = GlobalKey<State<StatefulWidget>>();
+final focus = FocusNode(debugLabel: '');
+final ticker = Ticker((_) {}, debugLabel: null);
+''',
+      [
+        lint(52, 9),
+        lint(82, 32),
+        lint(132, 9),
+        lint(174, 6),
+      ],
+    );
+  }
+
+  Future<void> test_unlabeled_callbacks_tasks_and_isolates_flagged() async {
+    await assertDiagnostics(
+      '''
+import 'dart:isolate';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+
+int _double(int value) => value * 2;
+
+Future<void> f() async {
+  // ignore: lintervention/avoid_frame_deferral
+  WidgetsBinding.instance.addPostFrameCallback((_) {});
+  await WidgetsBinding.instance.scheduleTask(() {}, 0);
+  await compute(_double, 1);
+  await Isolate.spawnUri(Uri(), [], null);
+  useFocusNode();
+}
+''',
+      [
+        lint(252, 20),
+        lint(314, 12),
+        lint(346, 7),
+        lint(383, 8),
+        lint(412, 12),
+      ],
+    );
+  }
+
+  Future<void> test_labeled_and_unrelated_calls_allowed() async {
+    await assertNoDiagnostics('''
+import 'dart:isolate';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+
+const _label = 'search';
+
+int _double(int value) => value * 2;
+
+final key = GlobalKey(debugLabel: 'checkoutForm');
+final focus = FocusNode(debugLabel: _label);
+final ticker = Ticker((_) {}, debugLabel: 'feed \$_label');
+final scroll = ScrollController();
+final controller = AnimationController.unbounded();
+final memo = useMemoized(() => 1);
+
+Future<void> f() async {
+  WidgetsBinding.instance.addPostFrameCallback((_) {}, debugLabel: 'scrollToEnd');
+  await compute(_double, 1, debugLabel: 'double');
+  await Isolate.spawnUri(Uri(), [], null, debugName: 'parseFeed');
+  useFocusNode(debugLabel: 'search');
+}
+''');
+  }
+
+  Future<void> test_non_flutter_lookalikes_allowed() async {
+    await assertNoDiagnostics('''
+class GlobalKey {
+  GlobalKey();
+}
+
+class FocusNode {
+  FocusNode();
+}
+
+void compute(int value) {}
+
+final key = GlobalKey();
+final focus = FocusNode();
+void f() => compute(1);
+''');
+  }
+
+  Future<void> test_test_directory_ignored() async {
+    final file = newFile(
+      '$testPackageRootPath/test/fixture_test.dart',
+      '''
+import 'package:flutter/widgets.dart';
+
+final key = GlobalKey();
+final focus = FocusNode();
+''',
+    );
+    await assertNoDiagnosticsInFile(file.path);
   }
 }

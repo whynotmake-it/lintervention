@@ -35,6 +35,9 @@ class AvoidUnremovableCallbacksInListeners extends AnalysisRule {
     RuleVisitorRegistry registry,
     RuleContext context,
   ) {
+    if (context.isInTestDirectory) {
+      return;
+    }
     registry.addMethodInvocation(
       this,
       _AvoidUnremovableCallbacksInListenersVisitor(this),

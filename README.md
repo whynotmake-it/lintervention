@@ -92,24 +92,25 @@ All custom rules run natively inside `dart analyze` via Dart's `analysis_server_
 
 | Rule | What it enforces |
 |---|---|
-| `avoid_frame_deferral` | Bans `addPostFrameCallback`, `scheduleFrameCallback`, `scheduleFrame`, and `endOfFrame`, plus the usual workarounds inside `State` and `RenderObject` classes: `scheduleMicrotask`, `Future.microtask`, `Future(...)`, `Timer.run`, and zero-delay `Future.delayed` / `Timer`. |
+| `avoid_frame_deferral` | Bans `addPostFrameCallback`, `scheduleFrameCallback`, `scheduleFrame`, and `endOfFrame`, plus the usual workarounds inside `State` and `RenderObject` classes: `scheduleMicrotask`, `Future.microtask`, `Future(...)`, `Timer.run`, and zero-delay `Future.delayed` / `Timer` (outside `test/`). |
 | `avoid_future_and_stream_builders` | Bans `FutureBuilder` and `StreamBuilder` in favor of managing async state outside the widget tree. |
 | `dispose_fields` | Requires owned disposable fields in `State` to be disposed in `dispose()`. Borrowed references (assigned from `widget.*` or looked up through `context`) and framework-owned `State`/`Route`/`Element` objects are exempt. |
 | `avoid_disposing_late_fields` | Bans disposing `late` fields in `State.dispose()` unless they have an initializer or `initState()` always assigns them. |
 | `always_remove_listener` | Requires `addListener()` calls in `State` to be removed (or their controller disposed) in `dispose()`. |
-| `avoid_unremovable_callbacks_in_listeners` | Bans inline closures in `void`-returning `addListener()` / `removeListener()`. |
+| `avoid_unremovable_callbacks_in_listeners` | Bans inline closures in `void`-returning `addListener()` / `removeListener()` (outside `test/`). |
 | `avoid_mounted_in_setstate` | Bans checking `mounted` inside a `setState()` callback instead of before calling it. |
 | `avoid_inherited_widget_in_initstate` | Bans static `InheritedWidget` lookups (`Theme.of`, `MediaQuery.of`, `dependOnInheritedWidgetOfExactType`) in `initState()`. |
 | `avoid_shrink_wrap_in_lists` | Bans `shrinkWrap: true` in scrollable lists and grids. |
 | `use_dedicated_media_query_methods` | Prefers `MediaQuery.<prop>Of(context)` over `MediaQuery.of(context).<prop>`. |
+| `require_debug_label` | Requires a non-empty `debugLabel` on `GlobalKey`, `FocusNode`, `FocusScopeNode`, `Ticker`, `addPostFrameCallback`, `scheduleTask`, `compute`, and the `flutter_hooks` `useFocusNode` / `useFocusScopeNode` hooks, and a `debugName` on `Isolate.run` / `spawn` / `spawnUri`, so exceptions, logs, and DevTools point back to the call site (outside `test/`). Still applies where `avoid_frame_deferral` is ignored. |
 | `avoid_conditional_hooks` | Enforces the Rules of Hooks (no hooks in conditionals, loops, short-circuit RHS, or after early returns). |
 
 ### Polish Rules (`app_polish.yaml` & `package_polish.yaml`)
 | Rule | What it enforces |
 |---|---|
 | `prefer_superellipse_shapes` | Bans `RoundedRectangleBorder`, `ClipRRect`, `RRect`, `BoxDecoration(borderRadius: ...)`, `Material(borderRadius: ...)`, `InkWell`/`InkResponse(borderRadius: ...)`, `PhysicalModel(borderRadius: ...)`, and `drawRRect`/`clipRRect`/`addRRect` in favor of superellipses. |
-| `prefer_motor_animations` | Bans constructing `AnimationController`, `TweenAnimationBuilder`, `ReorderableListView`, and Flutter `Animated*` widgets in favor of `package:motor` 2.0 and `package:motor_widgets`. |
-| `prefer_heroine` | Bans `Hero` and `HeroController` in favor of `Heroine` and `HeroineController` from `package:heroine`. |
+| `prefer_motor_animations` | Bans constructing `AnimationController`, `TweenAnimationBuilder`, `ReorderableListView`, and Flutter `Animated*` widgets in favor of `package:motor` 2.0 and `package:motor_widgets` (outside `test/`). |
+| `prefer_heroine` | Bans `Hero` and `HeroController` in favor of `Heroine` and `HeroineController` from `package:heroine` (outside `test/`). |
 | `avoid_heavy_blur` | Bans `ImageFilter.blur` with `sigmaX` or `sigmaY` > 20. |
 | `avoid_gesture_detector_for_tap` | Bans `GestureDetector` tap handlers without an enclosing `Semantics` or `FocusableActionDetector`. |
 
