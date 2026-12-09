@@ -22,4 +22,5 @@ plugins:
       no_default_on_closed_type: true
       no_dynamic: true
       no_internal_comments: true
+      require_debug_label: true
       use_dedicated_media_query_methods: true

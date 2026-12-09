@@ -35,7 +35,8 @@ class AvoidFrameDeferral extends AnalysisRule {
         'happens. Get layout results into widgets with LayoutBuilder or '
         'invokeLayoutCallback, or apply them at paint time. Only where Flutter '
         'forbids synchronous mutation (e.g. a locked Navigator), add '
-        '// ignore: lintervention/avoid_frame_deferral.',
+        '// ignore: lintervention/avoid_frame_deferral and give '
+        'addPostFrameCallback a debugLabel naming why it has to wait.',
   );
 
   @override
@@ -46,6 +47,9 @@ class AvoidFrameDeferral extends AnalysisRule {
     RuleVisitorRegistry registry,
     RuleContext context,
   ) {
+    if (context.isInTestDirectory) {
+      return;
+    }
     final visitor = _AvoidFrameDeferralVisitor(this);
     registry
       ..addMethodInvocation(this, visitor)

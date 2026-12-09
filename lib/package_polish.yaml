@@ -31,4 +31,5 @@ plugins:
       prefer_heroine: true
       prefer_motor_animations: true
       prefer_superellipse_shapes: true
+      require_debug_label: true
       use_dedicated_media_query_methods: true
